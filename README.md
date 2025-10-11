@@ -93,37 +93,35 @@ cd NotesApp
 npm install
 ```
 
-#### 2. Configure Firebase (Frontend)
-
-Edit `public/auth.html` and `public/app.js` and replace the Firebase config:
-
-```javascript
-const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_AUTH_DOMAIN",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_STORAGE_BUCKET",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
-};
-```
-
-Replace with your config from Firebase Console.
-
-#### 3. Configure Environment Variables
+#### 2. Configure Environment Variables
 
 Create `.env` file:
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
-```
+Edit `.env` with your credentials:
+```bash
+# Supabase Configuration
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key-here
+
+# Firebase Configuration (Backend - for token verification)
 FIREBASE_PROJECT_ID=your-firebase-project-id
+
+# Firebase Configuration (Frontend - for authentication)
+# Get these from Firebase Console → Project Settings → Your apps → Web app
+FIREBASE_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+FIREBASE_MESSAGING_SENDER_ID=123456789012
+FIREBASE_APP_ID=1:123456789012:web:abcdef123456
+
+# Server Configuration
 PORT=3000
 ```
+
+**Note**: The app now fetches Firebase config from environment variables via the `/api/firebase-config` endpoint, making it more secure and easier to configure across different environments.
 
 #### 4. Run Locally
 
@@ -165,11 +163,16 @@ git push origin main
    - **Start Command**: `npm start`
    - **Plan**: Free
 
-5. **Add Environment Variables**:
+5. **Add Environment Variables** (get these from your `.env` file):
    - `SUPABASE_URL` = Your Supabase project URL
    - `SUPABASE_ANON_KEY` = Your Supabase anon key
    - `FIREBASE_PROJECT_ID` = Your Firebase project ID
-   - (Optional) `FIREBASE_SERVICE_ACCOUNT` = Your service account JSON
+   - `FIREBASE_API_KEY` = Your Firebase API key
+   - `FIREBASE_AUTH_DOMAIN` = Your Firebase auth domain (e.g., `your-project.firebaseapp.com`)
+   - `FIREBASE_STORAGE_BUCKET` = Your Firebase storage bucket
+   - `FIREBASE_MESSAGING_SENDER_ID` = Your Firebase messaging sender ID
+   - `FIREBASE_APP_ID` = Your Firebase app ID
+   - (Optional) `FIREBASE_SERVICE_ACCOUNT` = Your service account JSON for enhanced security
 
 6. Click **"Create Web Service"**
 
@@ -181,15 +184,16 @@ git push origin main
 4. Add your Render URL (e.g., `notesapp-xxxx.onrender.com`)
 5. Click **"Add"**
 
-### Part 5: Configure Firebase in Production
+### Part 5: Verify Deployment
 
-After deployment, you need to update the Firebase config in your deployed files:
+After deployment is complete:
 
-1. The Firebase config in `public/auth.html` and `public/app.js` is already set during local dev
-2. Since these are static files, they're deployed with your config
-3. Make sure the config matches your Firebase project
+1. **Check the logs** in Render dashboard to ensure there are no errors
+2. **Visit your app URL** (e.g., `https://notesapp-xxxx.onrender.com`)
+3. **Test sign-in** with your Google account
+4. **Create a test note** to verify the full flow works
 
-**Security Note**: The Firebase config with API key is safe to expose in frontend code. Firebase security is handled by security rules and authorized domains.
+**Security Note**: The Firebase configuration is now securely managed through environment variables and served via the `/api/firebase-config` endpoint. The API key in the config is safe to expose as Firebase security is enforced through security rules and authorized domains.
 
 ## Project Structure
 

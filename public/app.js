@@ -3,19 +3,29 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 
-// Firebase configuration - Replace with your config
-const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_AUTH_DOMAIN",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_STORAGE_BUCKET",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
-};
+// Fetch Firebase configuration from server and initialize
+let auth;
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+async function initializeFirebase() {
+    try {
+        const response = await fetch('/api/firebase-config');
+        if (!response.ok) {
+            throw new Error('Failed to load Firebase configuration');
+        }
+        
+        const firebaseConfig = await response.json();
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        
+        return auth;
+    } catch (error) {
+        console.error('Error initializing Firebase:', error);
+        alert('Failed to initialize authentication. Please check server configuration and refresh the page.');
+        throw error;
+    }
+}
 
 class NoteApp {
     constructor() {
@@ -24,8 +34,18 @@ class NoteApp {
         this.currentUser = null;
         this.authToken = null;
         
-        // Check authentication first
-        this.initAuth();
+        // Initialize Firebase first, then check authentication
+        this.init();
+    }
+
+    // Initialize Firebase and authentication
+    async init() {
+        try {
+            await initializeFirebase();
+            this.initAuth();
+        } catch (error) {
+            console.error('Failed to initialize app:', error);
+        }
     }
 
     // Initialize authentication
