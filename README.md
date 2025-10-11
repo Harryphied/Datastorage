@@ -1,13 +1,12 @@
-# Simple Notes App - Full Stack Version
+# Simple Notes App - Web Service
 
-A beautiful note-taking application with a Node.js/Express backend and PostgreSQL database. Notes are stored on the server and sync across all devices.
+A beautiful note-taking application with a Node.js/Express backend. Notes are stored in memory on the server.
 
 ## Features
 
 - **Create Notes**: Add notes with a title and content
 - **Read Notes**: View all your notes in a clean, organized list
-- **Server Storage**: Notes stored in PostgreSQL database
-- **Sync Across Devices**: Access your notes from anywhere
+- **Server Storage**: Notes stored in server memory
 - **Beautiful UI**: Modern gradient design with smooth animations
 - **Responsive**: Works great on desktop and mobile devices
 - **Timestamps**: Automatic date tracking for each note
@@ -20,14 +19,13 @@ A beautiful note-taking application with a Node.js/Express backend and PostgreSQ
 
 ### Backend
 - Node.js with Express.js
-- PostgreSQL database
+- In-memory storage
 - RESTful API
 
 ## Local Development
 
 ### Prerequisites
 - Node.js (v18 or higher)
-- PostgreSQL
 
 ### Installation
 
@@ -42,85 +40,37 @@ cd NotesApp
 npm install
 ```
 
-3. Create a `.env` file:
-```bash
-cp .env.example .env
-```
-
-4. Update the `.env` file with your database credentials:
-```
-PORT=3000
-DATABASE_URL=postgresql://username:password@localhost:5432/notesapp
-NODE_ENV=development
-```
-
-5. Create the database:
-```bash
-createdb notesapp
-```
-
-6. Start the server:
+3. Start the server:
 ```bash
 npm start
 ```
 
-7. Open your browser and visit: `http://localhost:3000`
+4. Open your browser and visit: `http://localhost:3000`
 
 ## Deployment on Render
 
-### Step 1: Push to GitHub
-Make sure your code is pushed to GitHub:
-```bash
-git add .
-git commit -m "Convert to full-stack app"
-git push origin main
-```
+### Simple 3-Step Process:
 
-### Step 2: Create PostgreSQL Database on Render
+1. **Go to [Render Dashboard](https://dashboard.render.com/)** and sign in
 
-1. Go to [Render Dashboard](https://dashboard.render.com/)
-2. Click **"New +"** → **"PostgreSQL"**
-3. Configure:
-   - **Name**: notesapp-db
-   - **Database**: notesapp
-   - **User**: (auto-generated)
-   - **Region**: Choose closest to you
-   - **Plan**: Free
-4. Click **"Create Database"**
-5. Copy the **Internal Database URL** (you'll need this)
+2. **Click "New +" → "Web Service"**
 
-### Step 3: Deploy Web Service
-
-1. In Render Dashboard, click **"New +"** → **"Web Service"**
-2. Connect your GitHub repository (Harryphied/NotesApp)
-3. Configure:
+3. **Configure your service:**
+   - Connect your GitHub repository (Harryphied/NotesApp)
    - **Name**: notesapp (or any name you prefer)
    - **Environment**: Node
-   - **Region**: Same as your database
+   - **Region**: Choose closest to you
    - **Branch**: main
    - **Build Command**: `npm install`
    - **Start Command**: `npm start`
    - **Plan**: Free
 
-4. Add Environment Variables:
-   - Click **"Advanced"**
-   - Add environment variable:
-     - **Key**: `DATABASE_URL`
-     - **Value**: (paste the Internal Database URL from Step 2)
-   - Add another:
-     - **Key**: `NODE_ENV`
-     - **Value**: `production`
+4. **Click "Create Web Service"**
 
-5. Click **"Create Web Service"**
+That's it! Render will automatically deploy your app and give you a URL like: `https://notesapp-xxxx.onrender.com`
 
-### Step 4: Wait for Deployment
-Render will automatically:
-- Install dependencies
-- Start your server
-- Create the database table
-- Give you a URL like: `https://notesapp-xxxx.onrender.com`
-
-That's it! Your app is live! 🎉
+### Note on Storage:
+Notes are stored in server memory. They will persist during the server session but will be cleared when the server restarts. This is perfect for testing and simple use cases.
 
 ## API Endpoints
 
@@ -138,13 +88,13 @@ NotesApp/
 │   └── app.js          # Frontend JavaScript
 ├── server.js           # Express server & API
 ├── package.json        # Dependencies
-├── .env.example        # Environment variables template
 ├── .gitignore          # Git ignore file
 └── README.md           # This file
 ```
 
 ## Future Enhancements
 
+- Add database for persistent storage
 - User authentication
 - Edit and delete notes
 - Search functionality
