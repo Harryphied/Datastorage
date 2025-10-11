@@ -1,75 +1,91 @@
-# Simple Notes App - Full Stack with Supabase
+﻿# Simple Notes App - Full Stack with Firebase Auth & Supabase
 
-A beautiful note-taking application with Node.js/Express backend and Supabase (PostgreSQL) database. Notes are stored persistently and sync across all devices.
+A secure note-taking application with Google Sign-In authentication (Firebase) and Supabase PostgreSQL database. Each user's notes are private and stored persistently.
 
 ## Features
 
-- **Create Notes**: Add notes with a title and content
-- **Read Notes**: View all your notes in a clean, organized list
+- **Google Sign-In**: Secure authentication via Firebase
+- **Private Notes**: Each user only sees their own notes
 - **Persistent Storage**: Notes stored in Supabase PostgreSQL database
-- **Sync Across Devices**: Access your notes from anywhere
 - **Beautiful UI**: Modern gradient design with smooth animations
 - **Responsive**: Works great on desktop and mobile devices
-- **Timestamps**: Automatic date tracking for each note
+- **Secure**: JWT token-based API authentication
 
 ## Tech Stack
 
-### Frontend
-- HTML5, CSS3, JavaScript (ES6+)
-- Responsive design with CSS Grid and Flexbox
+- **Frontend**: HTML5, CSS3, JavaScript (ES6 Modules)
+- **Authentication**: Firebase Authentication (Google Sign-In)
+- **Backend**: Node.js with Express.js
+- **Database**: Supabase (PostgreSQL)
+- **Hosting**: Render
 
-### Backend
-- Node.js with Express.js
-- Supabase (PostgreSQL database)
-- RESTful API
+## Complete Setup Guide
 
-## Setup Instructions
+### Part 1: Firebase Setup
 
-### 1. Create a Supabase Project
+#### 1. Create Firebase Project
+
+1. Go to [Firebase Console](https://console.firebase.google.com/)
+2. Click **"Add project"**
+3. Enter project name (e.g., "notesapp")
+4. Disable Google Analytics (optional)
+5. Click **"Create project"**
+
+#### 2. Enable Google Sign-In
+
+1. In Firebase Console, go to **Authentication**
+2. Click **"Get started"**
+3. Click on **"Sign-in method"** tab
+4. Click on **"Google"**
+5. Toggle **"Enable"**
+6. Enter support email
+7. Click **"Save"**
+
+#### 3. Register Web App
+
+1. In Project Overview, click the **web icon** (`</>`)
+2. Enter app nickname (e.g., "Notes Web App")
+3. **Don't** check Firebase Hosting
+4. Click **"Register app"**
+5. Copy the `firebaseConfig` object (you'll need this)
+
+#### 4. Get Firebase Admin Credentials (for Backend)
+
+1. In Firebase Console, go to **Project Settings** (gear icon)
+2. Click on **"Service accounts"** tab
+3. Click **"Generate new private key"**
+4. Click **"Generate key"** - a JSON file will download
+5. **Keep this file secure!** (Don't commit it to Git)
+
+### Part 2: Supabase Setup
+
+#### 1. Create Supabase Project
 
 1. Go to [Supabase](https://supabase.com) and sign up/login
 2. Click **"New Project"**
 3. Fill in:
-   - **Name**: notesapp (or any name)
+   - **Name**: notesapp
    - **Database Password**: (create a strong password)
    - **Region**: Choose closest to you
 4. Click **"Create new project"** (takes ~2 minutes)
 
-### 2. Create the Notes Table
+#### 2. Create the Database Table
 
-1. In your Supabase project, go to **SQL Editor**
+1. In Supabase, go to **SQL Editor**
 2. Click **"New Query"**
-3. Paste this SQL:
-
-```sql
-CREATE TABLE notes (
-  id BIGSERIAL PRIMARY KEY,
-  title VARCHAR(255) NOT NULL,
-  content TEXT NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Enable Row Level Security (optional for now)
-ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
-
--- Create policy to allow all operations (for development)
-CREATE POLICY "Allow all operations" ON notes
-FOR ALL USING (true) WITH CHECK (true);
-```
-
+3. Paste the contents of `schema.sql` (from this repo)
 4. Click **"Run"** or press `Ctrl/Cmd + Enter`
 
-### 3. Get Your Supabase Credentials
+#### 3. Get Supabase Credentials
 
-1. In your Supabase project, go to **Settings** (gear icon)
-2. Click **API** in the sidebar
-3. Copy these values:
-   - **Project URL** (looks like: `https://xxxxx.supabase.co`)
-   - **anon/public key** (the `anon` `public` key)
+1. Go to **Settings** (gear icon) â†’ **API**
+2. Copy:
+   - **Project URL** â†’ for `SUPABASE_URL`
+   - **anon/public key** â†’ for `SUPABASE_ANON_KEY`
 
-### 4. Local Development
+### Part 3: Local Development
 
-#### Install Dependencies
+#### 1. Clone and Install
 
 ```bash
 git clone https://github.com/Harryphied/NotesApp.git
@@ -77,21 +93,39 @@ cd NotesApp
 npm install
 ```
 
-#### Setup Environment Variables
+#### 2. Configure Firebase (Frontend)
 
-Create a `.env` file:
+Edit `public/auth.html` and `public/app.js` and replace the Firebase config:
+
+```javascript
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_AUTH_DOMAIN",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_STORAGE_BUCKET",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+```
+
+Replace with your config from Firebase Console.
+
+#### 3. Configure Environment Variables
+
+Create `.env` file:
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and add your Supabase credentials:
+Edit `.env`:
 ```
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key-here
+FIREBASE_PROJECT_ID=your-firebase-project-id
 PORT=3000
 ```
 
-#### Run the App
+#### 4. Run Locally
 
 ```bash
 npm start
@@ -99,73 +133,88 @@ npm start
 
 Visit: `http://localhost:3000`
 
-## Deploy to Render
+### Part 4: Deploy to Render
 
-### Step 1: Push Code to GitHub
+#### 1. Prepare Firebase Service Account for Render
 
-Make sure your code is pushed to GitHub:
+Option A - Using Project ID (Simpler, but less secure):
+- Just use `FIREBASE_PROJECT_ID` environment variable
+
+Option B - Using Service Account JSON (More secure):
+1. Open the service account JSON file you downloaded
+2. Copy the entire JSON content (it's one long line)
+3. You'll add this as `FIREBASE_SERVICE_ACCOUNT` in Render
+
+#### 2. Push Code to GitHub
+
 ```bash
 git add .
-git commit -m "Add Supabase integration"
+git commit -m "Add Firebase authentication"
 git push origin main
 ```
 
-### Step 2: Deploy on Render
+#### 3. Deploy on Render
 
 1. Go to [Render Dashboard](https://dashboard.render.com/)
-2. Click **"New +"** → **"Web Service"**
-3. Connect your GitHub repository (Harryphied/NotesApp)
+2. Click **"New +"** â†’ **"Web Service"**
+3. Connect your GitHub repository
 4. Configure:
-   - **Name**: notesapp (or any name)
+   - **Name**: notesapp
    - **Environment**: Node
-   - **Region**: Same as your Supabase region (recommended)
-   - **Branch**: main
    - **Build Command**: `npm install`
    - **Start Command**: `npm start`
    - **Plan**: Free
 
 5. **Add Environment Variables**:
-   - Click **"Advanced"** or scroll to "Environment Variables"
-   - Add:
-     - **Key**: `SUPABASE_URL`
-     - **Value**: Your Supabase project URL
-   - Add another:
-     - **Key**: `SUPABASE_ANON_KEY`
-     - **Value**: Your Supabase anon key
+   - `SUPABASE_URL` = Your Supabase project URL
+   - `SUPABASE_ANON_KEY` = Your Supabase anon key
+   - `FIREBASE_PROJECT_ID` = Your Firebase project ID
+   - (Optional) `FIREBASE_SERVICE_ACCOUNT` = Your service account JSON
 
 6. Click **"Create Web Service"**
 
-Render will automatically deploy your app! You'll get a URL like: `https://notesapp-xxxx.onrender.com`
+#### 4. Update Firebase Authorized Domains
 
-### Important Notes for Free Tier:
+1. Go to Firebase Console â†’ Authentication â†’ Settings
+2. Scroll to **"Authorized domains"**
+3. Click **"Add domain"**
+4. Add your Render URL (e.g., `notesapp-xxxx.onrender.com`)
+5. Click **"Add"**
 
-- **Render Free Tier**: Service spins down after 15 minutes of inactivity. First request after inactivity may take 30-60 seconds to start.
-- **Supabase Free Tier**: Includes:
-  - 500 MB database space
-  - 2 GB bandwidth
-  - 50,000 monthly active users
-  - Perfect for learning and small projects!
+### Part 5: Configure Firebase in Production
 
-## API Endpoints
+After deployment, you need to update the Firebase config in your deployed files:
 
-- `GET /api/notes` - Get all notes (sorted by newest first)
-- `POST /api/notes` - Create a new note
-  - Body: `{ "title": "Note Title", "content": "Note content" }`
+1. The Firebase config in `public/auth.html` and `public/app.js` is already set during local dev
+2. Since these are static files, they're deployed with your config
+3. Make sure the config matches your Firebase project
+
+**Security Note**: The Firebase config with API key is safe to expose in frontend code. Firebase security is handled by security rules and authorized domains.
 
 ## Project Structure
 
 ```
 NotesApp/
-├── public/
-│   ├── index.html      # Frontend HTML
-│   ├── styles.css      # Frontend styles
-│   └── app.js          # Frontend JavaScript (API calls)
-├── server.js           # Express server with Supabase
-├── package.json        # Dependencies
-├── .env.example        # Environment variables template
-├── .gitignore          # Git ignore file
-└── README.md           # This file
+â”œâ”€â”€ public/
+â”‚   â”œâ”€â”€ index.html      # Main app page (protected)
+â”‚   â”œâ”€â”€ auth.html       # Sign-in page
+â”‚   â”œâ”€â”€ styles.css      # Styles
+â”‚   â””â”€â”€ app.js          # Frontend logic with auth
+â”œâ”€â”€ server.js           # Express server with Firebase Admin
+â”œâ”€â”€ schema.sql          # Database schema
+â”œâ”€â”€ package.json        # Dependencies
+â”œâ”€â”€ .env.example        # Environment variables template
+â””â”€â”€ README.md           # This file
 ```
+
+## How It Works
+
+1. **User visits app** â†’ Redirected to `/auth.html`
+2. **User signs in with Google** â†’ Firebase creates account
+3. **Firebase issues ID token** â†’ Stored in localStorage
+4. **User redirected to main app** â†’ Token sent with all API requests
+5. **Backend verifies token** â†’ Extracts user ID
+6. **API filters by user_id** â†’ User only sees their notes
 
 ## Database Schema
 
@@ -174,35 +223,64 @@ NotesApp/
 | Column     | Type        | Description                |
 |------------|-------------|----------------------------|
 | id         | BIGSERIAL   | Primary key                |
+| user_id    | VARCHAR(255)| Firebase user ID (UID)     |
 | title      | VARCHAR(255)| Note title                 |
 | content    | TEXT        | Note content               |
 | created_at | TIMESTAMPTZ | Auto-generated timestamp   |
 
+**Row Level Security**: Enabled with policies ensuring users can only access their own notes.
+
+## API Endpoints
+
+All endpoints require `Authorization: Bearer <firebase-token>` header:
+
+- `GET /api/notes` - Get all notes for authenticated user
+- `POST /api/notes` - Create a new note for authenticated user
+  - Body: `{ "title": "Note Title", "content": "Note content" }`
+- `GET /api/health` - Health check (no auth required)
+
 ## Troubleshooting
 
-### "Failed to fetch notes" error
-- Check your Supabase credentials are correct
-- Verify the `notes` table exists in your database
-- Check Supabase dashboard for any errors
+### "Unauthorized" errors
+- Check if Firebase token is being sent correctly
+- Token expires after 1 hour - app auto-refreshes it
+- Verify FIREBASE_PROJECT_ID is set correctly in Render
 
-### "SUPABASE_URL must be set" error
-- Make sure environment variables are set in Render
-- Check for typos in variable names
+### Can't sign in
+- Check authorized domains in Firebase Console
+- Verify Firebase config in auth.html and app.js
+- Check browser console for errors
 
-### App is slow on first load (Render)
-- This is normal for free tier - service spins down after inactivity
-- Subsequent requests will be fast
+### Notes not saving
+- Verify Supabase credentials in Render
+- Check that schema.sql was run in Supabase
+- Check user_id column exists in notes table
+
+## Security Features
+
+- âœ… JWT-based authentication
+- âœ… Token verification on every API call
+- âœ… Row-level security in database
+- âœ… User isolation (can't see other users' notes)
+- âœ… Secure Firebase Admin SDK
+- âœ… No sensitive credentials in frontend
+
+## Free Tier Limits
+
+- **Render**: Service sleeps after 15 min inactivity (cold start ~30-60s)
+- **Supabase**: 500MB database, 2GB bandwidth, 50k monthly active users
+- **Firebase**: 10k verifications/month (plenty for personal use)
 
 ## Future Enhancements
 
-- Edit existing notes
-- Delete notes
+- Edit and delete notes
 - Search functionality
-- User authentication (Supabase Auth)
-- Categories/tags
-- Rich text formatting
-- Note sharing
+- Rich text editor
+- Note categories/tags
 - Dark mode
+- Note sharing
+- Export notes
+- Mobile app
 
 ## License
 

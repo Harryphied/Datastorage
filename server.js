@@ -1,5 +1,6 @@
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
+const admin = require('firebase-admin');
 const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
@@ -12,25 +13,65 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Initialize Firebase Admin
+const firebaseConfig = process.env.FIREBASE_SERVICE_ACCOUNT 
+  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+  : {
+      projectId: process.env.FIREBASE_PROJECT_ID,
+    };
+
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: process.env.FIREBASE_SERVICE_ACCOUNT 
+      ? admin.credential.cert(firebaseConfig)
+      : admin.credential.applicationDefault(),
+    projectId: firebaseConfig.projectId
+  });
+}
+
 // Initialize Supabase client
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
-  console.error('Error: SUPABASE_URL and SUPABASE_ANON_KEY must be set in environment variables');
+  console.error('Error: SUPABASE_URL and SUPABASE_ANON_KEY must be set');
   process.exit(1);
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+// Middleware to verify Firebase token
+const verifyToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Unauthorized: No token provided' });
+  }
+
+  const token = authHeader.split('Bearer ')[1];
+
+  try {
+    const decodedToken = await admin.auth().verifyIdToken(token);
+    req.user = {
+      uid: decodedToken.uid,
+      email: decodedToken.email
+    };
+    next();
+  } catch (error) {
+    console.error('Error verifying token:', error);
+    return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+  }
+};
+
 // API Routes
 
-// Get all notes
-app.get('/api/notes', async (req, res) => {
+// Get all notes for authenticated user
+app.get('/api/notes', verifyToken, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('notes')
       .select('*')
+      .eq('user_id', req.user.uid)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -42,8 +83,8 @@ app.get('/api/notes', async (req, res) => {
   }
 });
 
-// Create a new note
-app.post('/api/notes', async (req, res) => {
+// Create a new note for authenticated user
+app.post('/api/notes', verifyToken, async (req, res) => {
   const { title, content } = req.body;
 
   if (!title || !content) {
@@ -53,7 +94,11 @@ app.post('/api/notes', async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('notes')
-      .insert([{ title, content }])
+      .insert([{ 
+        user_id: req.user.uid,
+        title, 
+        content 
+      }])
       .select()
       .single();
 
@@ -64,6 +109,11 @@ app.post('/api/notes', async (req, res) => {
     console.error('Error creating note:', err);
     res.status(500).json({ error: 'Failed to create note' });
   }
+});
+
+// Health check endpoint (no auth required)
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
 });
 
 // Serve frontend for all other routes

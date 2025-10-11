@@ -1,20 +1,101 @@
-// Note App - Main JavaScript File (Backend Version)
+// Note App - Main JavaScript File with Firebase Authentication
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+
+// Firebase configuration - Replace with your config
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_AUTH_DOMAIN",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_STORAGE_BUCKET",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 
 class NoteApp {
     constructor() {
         this.notes = [];
         this.apiUrl = '/api/notes';
-        this.initializeEventListeners();
-        this.loadNotes();
+        this.currentUser = null;
+        this.authToken = null;
+        
+        // Check authentication first
+        this.initAuth();
+    }
+
+    // Initialize authentication
+    initAuth() {
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                this.currentUser = user;
+                this.authToken = await user.getIdToken();
+                this.showApp();
+                this.initializeEventListeners();
+                this.loadNotes();
+                this.updateUserInfo(user);
+            } else {
+                // Redirect to login
+                window.location.href = '/auth.html';
+            }
+        });
+    }
+
+    // Show the app interface
+    showApp() {
+        document.body.style.display = 'block';
+    }
+
+    // Update user info in header
+    updateUserInfo(user) {
+        const userInfoEl = document.getElementById('userInfo');
+        if (userInfoEl) {
+            userInfoEl.innerHTML = `
+                <div class="user-profile">
+                    <img src="${user.photoURL || 'https://via.placeholder.com/40'}" alt="${user.displayName}" class="user-avatar">
+                    <span class="user-name">${user.displayName || user.email}</span>
+                    <button id="logoutBtn" class="logout-btn">Logout</button>
+                </div>
+            `;
+            
+            document.getElementById('logoutBtn').addEventListener('click', () => this.logout());
+        }
+    }
+
+    // Logout
+    async logout() {
+        try {
+            await signOut(auth);
+            localStorage.removeItem('authToken');
+            window.location.href = '/auth.html';
+        } catch (error) {
+            console.error('Error signing out:', error);
+        }
     }
 
     // Load notes from backend
     async loadNotes() {
         try {
-            const response = await fetch(this.apiUrl);
+            const response = await fetch(this.apiUrl, {
+                headers: {
+                    'Authorization': `Bearer ${this.authToken}`
+                }
+            });
+            
+            if (response.status === 401) {
+                // Token expired, refresh it
+                this.authToken = await this.currentUser.getIdToken(true);
+                return this.loadNotes();
+            }
+            
             if (!response.ok) {
                 throw new Error('Failed to fetch notes');
             }
+            
             this.notes = await response.json();
             this.renderNotes();
         } catch (err) {
@@ -46,9 +127,16 @@ class NoteApp {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.authToken}`
                     },
                     body: JSON.stringify({ title, content })
                 });
+
+                if (response.status === 401) {
+                    // Token expired, refresh it
+                    this.authToken = await this.currentUser.getIdToken(true);
+                    return this.createNote();
+                }
 
                 if (!response.ok) {
                     throw new Error('Failed to create note');
@@ -177,5 +265,6 @@ class NoteApp {
 
 // Initialize the app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
+    document.body.style.display = 'none'; // Hide until auth check
     new NoteApp();
 });
