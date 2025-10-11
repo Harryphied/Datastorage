@@ -1,12 +1,13 @@
-# Simple Notes App - Web Service
+# Simple Notes App - Full Stack with Supabase
 
-A beautiful note-taking application with a Node.js/Express backend. Notes are stored in memory on the server.
+A beautiful note-taking application with Node.js/Express backend and Supabase (PostgreSQL) database. Notes are stored persistently and sync across all devices.
 
 ## Features
 
 - **Create Notes**: Add notes with a title and content
 - **Read Notes**: View all your notes in a clean, organized list
-- **Server Storage**: Notes stored in server memory
+- **Persistent Storage**: Notes stored in Supabase PostgreSQL database
+- **Sync Across Devices**: Access your notes from anywhere
 - **Beautiful UI**: Modern gradient design with smooth animations
 - **Responsive**: Works great on desktop and mobile devices
 - **Timestamps**: Automatic date tracking for each note
@@ -19,62 +20,135 @@ A beautiful note-taking application with a Node.js/Express backend. Notes are st
 
 ### Backend
 - Node.js with Express.js
-- In-memory storage
+- Supabase (PostgreSQL database)
 - RESTful API
 
-## Local Development
+## Setup Instructions
 
-### Prerequisites
-- Node.js (v18 or higher)
+### 1. Create a Supabase Project
 
-### Installation
+1. Go to [Supabase](https://supabase.com) and sign up/login
+2. Click **"New Project"**
+3. Fill in:
+   - **Name**: notesapp (or any name)
+   - **Database Password**: (create a strong password)
+   - **Region**: Choose closest to you
+4. Click **"Create new project"** (takes ~2 minutes)
 
-1. Clone the repository:
+### 2. Create the Notes Table
+
+1. In your Supabase project, go to **SQL Editor**
+2. Click **"New Query"**
+3. Paste this SQL:
+
+```sql
+CREATE TABLE notes (
+  id BIGSERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Enable Row Level Security (optional for now)
+ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
+
+-- Create policy to allow all operations (for development)
+CREATE POLICY "Allow all operations" ON notes
+FOR ALL USING (true) WITH CHECK (true);
+```
+
+4. Click **"Run"** or press `Ctrl/Cmd + Enter`
+
+### 3. Get Your Supabase Credentials
+
+1. In your Supabase project, go to **Settings** (gear icon)
+2. Click **API** in the sidebar
+3. Copy these values:
+   - **Project URL** (looks like: `https://xxxxx.supabase.co`)
+   - **anon/public key** (the `anon` `public` key)
+
+### 4. Local Development
+
+#### Install Dependencies
+
 ```bash
 git clone https://github.com/Harryphied/NotesApp.git
 cd NotesApp
-```
-
-2. Install dependencies:
-```bash
 npm install
 ```
 
-3. Start the server:
+#### Setup Environment Variables
+
+Create a `.env` file:
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and add your Supabase credentials:
+```
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key-here
+PORT=3000
+```
+
+#### Run the App
+
 ```bash
 npm start
 ```
 
-4. Open your browser and visit: `http://localhost:3000`
+Visit: `http://localhost:3000`
 
-## Deployment on Render
+## Deploy to Render
 
-### Simple 3-Step Process:
+### Step 1: Push Code to GitHub
 
-1. **Go to [Render Dashboard](https://dashboard.render.com/)** and sign in
+Make sure your code is pushed to GitHub:
+```bash
+git add .
+git commit -m "Add Supabase integration"
+git push origin main
+```
 
-2. **Click "New +" → "Web Service"**
+### Step 2: Deploy on Render
 
-3. **Configure your service:**
-   - Connect your GitHub repository (Harryphied/NotesApp)
-   - **Name**: notesapp (or any name you prefer)
+1. Go to [Render Dashboard](https://dashboard.render.com/)
+2. Click **"New +"** → **"Web Service"**
+3. Connect your GitHub repository (Harryphied/NotesApp)
+4. Configure:
+   - **Name**: notesapp (or any name)
    - **Environment**: Node
-   - **Region**: Choose closest to you
+   - **Region**: Same as your Supabase region (recommended)
    - **Branch**: main
    - **Build Command**: `npm install`
    - **Start Command**: `npm start`
    - **Plan**: Free
 
-4. **Click "Create Web Service"**
+5. **Add Environment Variables**:
+   - Click **"Advanced"** or scroll to "Environment Variables"
+   - Add:
+     - **Key**: `SUPABASE_URL`
+     - **Value**: Your Supabase project URL
+   - Add another:
+     - **Key**: `SUPABASE_ANON_KEY`
+     - **Value**: Your Supabase anon key
 
-That's it! Render will automatically deploy your app and give you a URL like: `https://notesapp-xxxx.onrender.com`
+6. Click **"Create Web Service"**
 
-### Note on Storage:
-Notes are stored in server memory. They will persist during the server session but will be cleared when the server restarts. This is perfect for testing and simple use cases.
+Render will automatically deploy your app! You'll get a URL like: `https://notesapp-xxxx.onrender.com`
+
+### Important Notes for Free Tier:
+
+- **Render Free Tier**: Service spins down after 15 minutes of inactivity. First request after inactivity may take 30-60 seconds to start.
+- **Supabase Free Tier**: Includes:
+  - 500 MB database space
+  - 2 GB bandwidth
+  - 50,000 monthly active users
+  - Perfect for learning and small projects!
 
 ## API Endpoints
 
-- `GET /api/notes` - Get all notes
+- `GET /api/notes` - Get all notes (sorted by newest first)
 - `POST /api/notes` - Create a new note
   - Body: `{ "title": "Note Title", "content": "Note content" }`
 
@@ -85,22 +159,49 @@ NotesApp/
 ├── public/
 │   ├── index.html      # Frontend HTML
 │   ├── styles.css      # Frontend styles
-│   └── app.js          # Frontend JavaScript
-├── server.js           # Express server & API
+│   └── app.js          # Frontend JavaScript (API calls)
+├── server.js           # Express server with Supabase
 ├── package.json        # Dependencies
+├── .env.example        # Environment variables template
 ├── .gitignore          # Git ignore file
 └── README.md           # This file
 ```
 
+## Database Schema
+
+**Table: `notes`**
+
+| Column     | Type        | Description                |
+|------------|-------------|----------------------------|
+| id         | BIGSERIAL   | Primary key                |
+| title      | VARCHAR(255)| Note title                 |
+| content    | TEXT        | Note content               |
+| created_at | TIMESTAMPTZ | Auto-generated timestamp   |
+
+## Troubleshooting
+
+### "Failed to fetch notes" error
+- Check your Supabase credentials are correct
+- Verify the `notes` table exists in your database
+- Check Supabase dashboard for any errors
+
+### "SUPABASE_URL must be set" error
+- Make sure environment variables are set in Render
+- Check for typos in variable names
+
+### App is slow on first load (Render)
+- This is normal for free tier - service spins down after inactivity
+- Subsequent requests will be fast
+
 ## Future Enhancements
 
-- Add database for persistent storage
-- User authentication
-- Edit and delete notes
+- Edit existing notes
+- Delete notes
 - Search functionality
+- User authentication (Supabase Auth)
 - Categories/tags
 - Rich text formatting
-- Export notes
+- Note sharing
 - Dark mode
 
 ## License

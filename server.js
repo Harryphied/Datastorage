@@ -1,6 +1,8 @@
 const express = require('express');
+const { createClient } = require('@supabase/supabase-js');
 const cors = require('cors');
 const path = require('path');
+require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,38 +12,58 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// In-memory storage for notes
-let notes = [];
-let nextId = 1;
+// Initialize Supabase client
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error('Error: SUPABASE_URL and SUPABASE_ANON_KEY must be set in environment variables');
+  process.exit(1);
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 // API Routes
 
 // Get all notes
-app.get('/api/notes', (req, res) => {
-  // Sort notes by creation date (newest first)
-  const sortedNotes = [...notes].sort((a, b) => 
-    new Date(b.created_at) - new Date(a.created_at)
-  );
-  res.json(sortedNotes);
+app.get('/api/notes', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('notes')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json(data || []);
+  } catch (err) {
+    console.error('Error fetching notes:', err);
+    res.status(500).json({ error: 'Failed to fetch notes' });
+  }
 });
 
 // Create a new note
-app.post('/api/notes', (req, res) => {
+app.post('/api/notes', async (req, res) => {
   const { title, content } = req.body;
 
   if (!title || !content) {
     return res.status(400).json({ error: 'Title and content are required' });
   }
 
-  const newNote = {
-    id: nextId++,
-    title: title,
-    content: content,
-    created_at: new Date().toISOString()
-  };
+  try {
+    const { data, error } = await supabase
+      .from('notes')
+      .insert([{ title, content }])
+      .select()
+      .single();
 
-  notes.push(newNote);
-  res.status(201).json(newNote);
+    if (error) throw error;
+
+    res.status(201).json(data);
+  } catch (err) {
+    console.error('Error creating note:', err);
+    res.status(500).json({ error: 'Failed to create note' });
+  }
 });
 
 // Serve frontend for all other routes
