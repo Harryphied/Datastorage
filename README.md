@@ -106,16 +106,11 @@ Edit `.env` with your credentials:
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key-here
 
-# Firebase Configuration (Backend - for token verification)
-FIREBASE_PROJECT_ID=your-firebase-project-id
-
-# Firebase Configuration (Frontend - for authentication)
+# Firebase Configuration (Authentication Only)
 # Get these from Firebase Console → Project Settings → Your apps → Web app
 FIREBASE_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-FIREBASE_MESSAGING_SENDER_ID=123456789012
-FIREBASE_APP_ID=1:123456789012:web:abcdef123456
+FIREBASE_PROJECT_ID=your-firebase-project-id
 
 # Server Configuration
 PORT=3000
@@ -166,13 +161,9 @@ git push origin main
 5. **Add Environment Variables** (get these from your `.env` file):
    - `SUPABASE_URL` = Your Supabase project URL
    - `SUPABASE_ANON_KEY` = Your Supabase anon key
-   - `FIREBASE_PROJECT_ID` = Your Firebase project ID
    - `FIREBASE_API_KEY` = Your Firebase API key
    - `FIREBASE_AUTH_DOMAIN` = Your Firebase auth domain (e.g., `your-project.firebaseapp.com`)
-   - `FIREBASE_STORAGE_BUCKET` = Your Firebase storage bucket
-   - `FIREBASE_MESSAGING_SENDER_ID` = Your Firebase messaging sender ID
-   - `FIREBASE_APP_ID` = Your Firebase app ID
-   - (Optional) `FIREBASE_SERVICE_ACCOUNT` = Your service account JSON for enhanced security
+   - `FIREBASE_PROJECT_ID` = Your Firebase project ID
 
 6. Click **"Create Web Service"**
 
