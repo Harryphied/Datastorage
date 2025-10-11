@@ -7,6 +7,7 @@ A secure note-taking application with Google Sign-In authentication (Firebase) a
 - **Google Sign-In**: Secure authentication via Firebase
 - **Private Notes**: Each user only sees their own notes
 - **File Attachments**: Upload images, videos, PDFs, and other files to notes
+- **Premium Upgrades**: Integrated Dodo Payments for premium subscriptions
 - **Persistent Storage**: Notes stored in Supabase PostgreSQL database
 - **Cloud File Storage**: Files stored securely in Supabase Storage
 - **Beautiful UI**: Modern gradient design with smooth animations
@@ -123,9 +124,16 @@ FIREBASE_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 FIREBASE_PROJECT_ID=your-firebase-project-id
 
+# Dodo Payments Configuration (Optional - for premium upgrades)
+DODO_PAYMENTS_API_KEY=your_dodo_payments_api_key
+DODO_PRODUCT_ID=your_product_id
+APP_URL=https://notesapp-1tkn.onrender.com
+
 # Server Configuration
 PORT=3000
 ```
+
+**Note**: See `DODO_PAYMENTS_SETUP.md` for detailed payment integration setup.
 
 **Note**: The app now fetches Firebase config from environment variables via the `/api/firebase-config` endpoint, making it more secure and easier to configure across different environments.
 

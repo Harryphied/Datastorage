@@ -56,6 +56,7 @@ class NoteApp {
                 this.authToken = await user.getIdToken();
                 this.showApp();
                 this.initializeEventListeners();
+                this.initializePremiumButton();
                 this.loadNotes();
                 this.updateUserInfo(user);
             } else {
@@ -63,6 +64,60 @@ class NoteApp {
                 window.location.href = '/auth.html';
             }
         });
+    }
+
+    // Initialize premium upgrade button
+    initializePremiumButton() {
+        const premiumBtn = document.getElementById('upgradeToPremiumBtn');
+        if (premiumBtn) {
+            premiumBtn.addEventListener('click', () => this.handlePremiumUpgrade());
+        }
+    }
+
+    // Handle premium upgrade
+    async handlePremiumUpgrade() {
+        const premiumBtn = document.getElementById('upgradeToPremiumBtn');
+        const originalText = premiumBtn.innerHTML;
+        
+        try {
+            // Disable button and show loading
+            premiumBtn.disabled = true;
+            premiumBtn.innerHTML = '<span class="loading-spinner"></span> Processing...';
+
+            // Call backend to create checkout session
+            const response = await fetch('/api/create-checkout', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${this.authToken}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.status === 401) {
+                // Token expired, refresh it
+                this.authToken = await this.currentUser.getIdToken(true);
+                return this.handlePremiumUpgrade();
+            }
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message || 'Failed to create checkout session');
+            }
+
+            const data = await response.json();
+            
+            // Redirect to Dodo Payments checkout
+            console.log('Redirecting to checkout:', data.checkout_url);
+            window.location.href = data.checkout_url;
+
+        } catch (error) {
+            console.error('Premium upgrade error:', error);
+            alert('Failed to start checkout: ' + error.message);
+            
+            // Restore button
+            premiumBtn.disabled = false;
+            premiumBtn.innerHTML = originalText;
+        }
     }
 
     // Show the app interface

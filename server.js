@@ -256,6 +256,73 @@ app.delete('/api/attachments/:attachmentId', verifyToken, async (req, res) => {
   }
 });
 
+// Create Dodo Payments checkout session
+app.post('/api/create-checkout', verifyToken, async (req, res) => {
+  try {
+    const user = req.user;
+
+    // Call Dodo Payments API to create checkout session
+    const response = await fetch('https://test.dodopayments.com/checkouts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.DODO_PAYMENTS_API_KEY}`
+      },
+      body: JSON.stringify({
+        // Product from Dodo Payments dashboard
+        product_cart: [
+          {
+            product_id: process.env.DODO_PRODUCT_ID,
+            quantity: 1
+          }
+        ],
+        
+        // Pre-fill customer information
+        customer: {
+          email: user.email,
+          name: user.email.split('@')[0] // Use email prefix as name
+        },
+        
+        // Redirect URLs
+        return_url: process.env.APP_URL || 'https://notesapp-1tkn.onrender.com',
+        
+        // Custom metadata for tracking
+        metadata: {
+          user_id: user.uid,
+          user_email: user.email,
+          timestamp: new Date().toISOString()
+        }
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Dodo Payments API Error:', errorData);
+      throw new Error(`Dodo Payments API error: ${response.status}`);
+    }
+
+    const session = await response.json();
+    
+    console.log('Checkout session created:', {
+      session_id: session.session_id,
+      user: user.email
+    });
+    
+    // Return the checkout URL to redirect user
+    res.json({
+      checkout_url: session.checkout_url,
+      session_id: session.session_id
+    });
+
+  } catch (error) {
+    console.error('Error creating checkout session:', error);
+    res.status(500).json({ 
+      error: 'Failed to create checkout session',
+      message: error.message 
+    });
+  }
+});
+
 // Health check endpoint (no auth required)
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
