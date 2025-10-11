@@ -3,10 +3,19 @@ const { createClient } = require('@supabase/supabase-js');
 const admin = require('firebase-admin');
 const cors = require('cors');
 const path = require('path');
+const multer = require('multer');
 require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Configure multer for file uploads (memory storage)
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 50 * 1024 * 1024, // 50MB max file size
+  },
+});
 
 // Middleware
 app.use(cors());
@@ -108,6 +117,142 @@ app.post('/api/notes', verifyToken, async (req, res) => {
   } catch (err) {
     console.error('Error creating note:', err);
     res.status(500).json({ error: 'Failed to create note' });
+  }
+});
+
+// Upload file attachment for a note
+app.post('/api/notes/:noteId/attachments', verifyToken, upload.single('file'), async (req, res) => {
+  const { noteId } = req.params;
+  const file = req.file;
+
+  if (!file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  try {
+    // Verify the note belongs to the user
+    const { data: note, error: noteError } = await supabase
+      .from('notes')
+      .select('id, user_id')
+      .eq('id', noteId)
+      .eq('user_id', req.user.uid)
+      .single();
+
+    if (noteError || !note) {
+      return res.status(404).json({ error: 'Note not found or unauthorized' });
+    }
+
+    // Generate unique file path
+    const fileExt = path.extname(file.originalname);
+    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}${fileExt}`;
+    const storagePath = `${req.user.uid}/${noteId}/${fileName}`;
+
+    // Upload file to Supabase Storage
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('note-attachments')
+      .upload(storagePath, file.buffer, {
+        contentType: file.mimetype,
+        cacheControl: '3600',
+      });
+
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      return res.status(500).json({ error: 'Failed to upload file' });
+    }
+
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from('note-attachments')
+      .getPublicUrl(storagePath);
+
+    // Save attachment record to database
+    const { data: attachment, error: dbError } = await supabase
+      .from('attachments')
+      .insert([{
+        note_id: noteId,
+        user_id: req.user.uid,
+        file_name: file.originalname,
+        file_path: publicUrl,
+        file_type: file.mimetype,
+        file_size: file.size,
+        storage_path: storagePath
+      }])
+      .select()
+      .single();
+
+    if (dbError) {
+      // If database insert fails, delete the uploaded file
+      await supabase.storage.from('note-attachments').remove([storagePath]);
+      throw dbError;
+    }
+
+    res.status(201).json(attachment);
+  } catch (err) {
+    console.error('Error uploading file:', err);
+    res.status(500).json({ error: 'Failed to upload file' });
+  }
+});
+
+// Get all attachments for a note
+app.get('/api/notes/:noteId/attachments', verifyToken, async (req, res) => {
+  const { noteId } = req.params;
+
+  try {
+    const { data, error } = await supabase
+      .from('attachments')
+      .select('*')
+      .eq('note_id', noteId)
+      .eq('user_id', req.user.uid)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json(data || []);
+  } catch (err) {
+    console.error('Error fetching attachments:', err);
+    res.status(500).json({ error: 'Failed to fetch attachments' });
+  }
+});
+
+// Delete an attachment
+app.delete('/api/attachments/:attachmentId', verifyToken, async (req, res) => {
+  const { attachmentId } = req.params;
+
+  try {
+    // Get attachment info
+    const { data: attachment, error: fetchError } = await supabase
+      .from('attachments')
+      .select('*')
+      .eq('id', attachmentId)
+      .eq('user_id', req.user.uid)
+      .single();
+
+    if (fetchError || !attachment) {
+      return res.status(404).json({ error: 'Attachment not found' });
+    }
+
+    // Delete from storage
+    const { error: storageError } = await supabase.storage
+      .from('note-attachments')
+      .remove([attachment.storage_path]);
+
+    if (storageError) {
+      console.error('Storage delete error:', storageError);
+    }
+
+    // Delete from database
+    const { error: dbError } = await supabase
+      .from('attachments')
+      .delete()
+      .eq('id', attachmentId)
+      .eq('user_id', req.user.uid);
+
+    if (dbError) throw dbError;
+
+    res.json({ message: 'Attachment deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting attachment:', err);
+    res.status(500).json({ error: 'Failed to delete attachment' });
   }
 });
 

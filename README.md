@@ -6,7 +6,9 @@ A secure note-taking application with Google Sign-In authentication (Firebase) a
 
 - **Google Sign-In**: Secure authentication via Firebase
 - **Private Notes**: Each user only sees their own notes
+- **File Attachments**: Upload images, videos, PDFs, and other files to notes
 - **Persistent Storage**: Notes stored in Supabase PostgreSQL database
+- **Cloud File Storage**: Files stored securely in Supabase Storage
 - **Beautiful UI**: Modern gradient design with smooth animations
 - **Responsive**: Works great on desktop and mobile devices
 - **Secure**: JWT token-based API authentication
@@ -69,14 +71,23 @@ A secure note-taking application with Google Sign-In authentication (Firebase) a
    - **Region**: Choose closest to you
 4. Click **"Create new project"** (takes ~2 minutes)
 
-#### 2. Create the Database Table
+#### 2. Create the Database Tables
 
 1. In Supabase, go to **SQL Editor**
 2. Click **"New Query"**
 3. Paste the contents of `schema.sql` (from this repo)
 4. Click **"Run"** or press `Ctrl/Cmd + Enter`
+5. Run `migration-add-files.sql` to create the attachments table
 
-#### 3. Get Supabase Credentials
+#### 3. Set Up Supabase Storage
+
+1. Go to **Storage** in Supabase Dashboard
+2. Click **"New bucket"**
+3. Create a bucket named `note-attachments`
+4. Make it **Public** (check the box)
+5. Set up storage policies (see `STORAGE_SETUP.md` for details)
+
+#### 4. Get Supabase Credentials
 
 1. Go to **Settings** (gear icon) â†’ **API**
 2. Copy:
@@ -232,7 +243,13 @@ All endpoints require `Authorization: Bearer <firebase-token>` header:
 - `GET /api/notes` - Get all notes for authenticated user
 - `POST /api/notes` - Create a new note for authenticated user
   - Body: `{ "title": "Note Title", "content": "Note content" }`
+- `POST /api/notes/:noteId/attachments` - Upload file to a note
+  - Body: `multipart/form-data` with `file` field
+  - Max file size: 50MB
+- `GET /api/notes/:noteId/attachments` - Get all attachments for a note
+- `DELETE /api/attachments/:attachmentId` - Delete an attachment
 - `GET /api/health` - Health check (no auth required)
+- `GET /api/firebase-config` - Get Firebase configuration (no auth required)
 
 ## Troubleshooting
 
@@ -276,6 +293,9 @@ All endpoints require `Authorization: Bearer <firebase-token>` header:
 - Note sharing
 - Export notes
 - Mobile app
+- File version control
+- Batch file uploads
+- File preview in-app (PDFs, videos)
 
 ## License
 
