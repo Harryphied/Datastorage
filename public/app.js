@@ -1,21 +1,26 @@
-// Note App - Main JavaScript File
+// Note App - Main JavaScript File (Backend Version)
 
 class NoteApp {
     constructor() {
-        this.notes = this.loadNotes();
+        this.notes = [];
+        this.apiUrl = '/api/notes';
         this.initializeEventListeners();
-        this.renderNotes();
+        this.loadNotes();
     }
 
-    // Load notes from localStorage
-    loadNotes() {
-        const notesData = localStorage.getItem('notes');
-        return notesData ? JSON.parse(notesData) : [];
-    }
-
-    // Save notes to localStorage
-    saveNotes() {
-        localStorage.setItem('notes', JSON.stringify(this.notes));
+    // Load notes from backend
+    async loadNotes() {
+        try {
+            const response = await fetch(this.apiUrl);
+            if (!response.ok) {
+                throw new Error('Failed to fetch notes');
+            }
+            this.notes = await response.json();
+            this.renderNotes();
+        } catch (err) {
+            console.error('Error loading notes:', err);
+            this.showError('Failed to load notes. Please refresh the page.');
+        }
     }
 
     // Initialize event listeners
@@ -28,7 +33,7 @@ class NoteApp {
     }
 
     // Create a new note
-    createNote() {
+    async createNote() {
         const titleInput = document.getElementById('noteTitle');
         const contentInput = document.getElementById('noteContent');
 
@@ -36,24 +41,36 @@ class NoteApp {
         const content = contentInput.value.trim();
 
         if (title && content) {
-            const note = {
-                id: Date.now(),
-                title: title,
-                content: content,
-                createdAt: new Date().toISOString()
-            };
+            try {
+                const response = await fetch(this.apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ title, content })
+                });
 
-            this.notes.unshift(note); // Add to beginning of array
-            this.saveNotes();
-            this.renderNotes();
+                if (!response.ok) {
+                    throw new Error('Failed to create note');
+                }
 
-            // Clear form
-            titleInput.value = '';
-            contentInput.value = '';
-            titleInput.focus();
+                const newNote = await response.json();
+                
+                // Add to beginning of array
+                this.notes.unshift(newNote);
+                this.renderNotes();
 
-            // Show success feedback
-            this.showSuccessMessage();
+                // Clear form
+                titleInput.value = '';
+                contentInput.value = '';
+                titleInput.focus();
+
+                // Show success feedback
+                this.showSuccessMessage();
+            } catch (err) {
+                console.error('Error creating note:', err);
+                this.showError('Failed to create note. Please try again.');
+            }
         }
     }
 
@@ -68,6 +85,20 @@ class NoteApp {
             button.innerHTML = originalText;
             button.style.background = '';
         }, 2000);
+    }
+
+    // Show error message
+    showError(message) {
+        const notesList = document.getElementById('notesList');
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message';
+        errorDiv.style.cssText = 'background: #ff3b30; color: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;';
+        errorDiv.textContent = message;
+        notesList.prepend(errorDiv);
+
+        setTimeout(() => {
+            errorDiv.remove();
+        }, 5000);
     }
 
     // Format date for display
@@ -129,7 +160,7 @@ class NoteApp {
         card.innerHTML = `
             <div class="note-card-header">
                 <h3 class="note-title">${this.escapeHtml(note.title)}</h3>
-                <span class="note-date">${this.formatDate(note.createdAt)}</span>
+                <span class="note-date">${this.formatDate(note.created_at)}</span>
             </div>
             <p class="note-content">${this.escapeHtml(note.content)}</p>
         `;
